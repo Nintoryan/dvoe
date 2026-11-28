@@ -418,3 +418,5 @@ body:has(#hud:not(.hidden)) #ui {
   -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--hud-h, 94px) - 6px), #000 calc(var(--hud-h, 94px) + 22px));
   mask-image: linear-gradient(to bottom, transparent calc(var(--hud-h, 94px) - 6px), #000 calc(var(--hud-h, 94px) + 22px));
 }
+
+.save-note { margin-top: 14px; max-width: 560px; font-size: 12.5px; line-height: 1.55; color: var(--ink-faint); }

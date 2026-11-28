@@ -1,6 +1,7 @@
 import { SECTIONS, ALL_ITEMS, SCALE_LABELS } from './content.js?v=11';
-import { buildProfile, encodeProfile, decodeProfile, isOldCode, portrait, prophecy, clamp, LEAD_TRAITS } from './engine.js?v=16';
-import { deepPortrait } from './reading.js?v=16';
+import { buildProfile, encodeProfile, decodeProfile, isOldCode, portrait, prophecy, clamp, LEAD_TRAITS } from './engine.js?v=17';
+import { deepPortrait } from './reading.js?v=17';
+import { portraitCard, pairCard, saveCanvas } from './card.js?v=1';
 import { createWorld } from './scene.js?v=10';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -377,7 +378,7 @@ async function showMine() {
     <div class="arch-name">${pr.noun}</div>
     <div class="arch-sub">${pr.attach}</div>
     <div class="elem">Ведущая черта — <b>${lead.name}</b>. ${lead.d}</div>
-    <div class="paper glass">${pr.lines.map(l => `<p>${l}</p>`).join('')}${pr.now ? `<p><em>${pr.now}</em></p>` : ''}</div>
+    <div class="paper glass">${[...pr.lines, pr.intimate].filter(Boolean).map(l => `<p>${l}</p>`).join('')}${pr.now ? `<p><em>${pr.now}</em></p>` : ''}</div>
     <div class="bars">
       ${bars('Чтобы чувствовать любовь', LOVE_ASPECTS, me.rec)}
       ${bars('Как ты любишь', LOVE_ASPECTS, me.giv)}
@@ -397,7 +398,8 @@ async function showMine() {
     </div>
     <p class="retake">Этот отпечаток — снимок сегодняшнего тебя. Эмоции, одиночество, влюблённость, свежие раны меняют его. Возвращайся через месяц или после того, что тебя изменило.</p>
     <div class="gap"></div>
-    <div class="row"><button class="btn-ghost" id="again">Пройти заново</button></div>
+    <div class="row"><button class="btn" id="save">⤓ Сохранить портрет картинкой</button><button class="btn-ghost" id="again">Пройти заново</button></div>
+    <p class="save-note">В картинку попадает портрет, черты, чаши, сердце, стиль в ссоре, ритм и подбор. Темперамент и всё про близость остаются только на экране.</p>
     <p class="disclaimer">«ДВОЕ» — рефлексивный тест, основанный на идеях из психологии отношений (Big Five, теория привязанности, исследования Дж. Готтмана и др.). Это не диагноз и не научный прогноз. Пророчество — метафора, а не приговор. Ответы не отправляются на сервер: всё считается в твоём браузере. Код-отпечаток содержит только то, что и так видно в пророчестве пары (характер, чаши любви, быт, ритм), и одно грубое число из смеси острых тем. Отдельных ответов о близости, верности, ссорах и прошлом в нём нет: твой полный портрет хранится только на этом устройстве. Второй человек увидит пророчество пары. Быт, ритм, характер и то, как вы проявляете любовь, там названы прямо. Близость, верность, ссоры, страх потерять и прошлое — нет: они смешаны в одну сводную оценку «Испытание» вместе с ответами обоих и показаны только уровнем. Поэтому, даже зная свои ответы, нельзя вычислить, что ответил другой, и понять, какая тема на что повлияла.</p>
   `, 'result');
   setTimeout(() => el.querySelectorAll('.tr i, .meter i').forEach(i => (i.style.width = i.dataset.w + '%')), 400);
@@ -413,9 +415,26 @@ async function showMine() {
     state.partnerCode = code; history.replaceState(null, '', location.pathname); showPair();
   });
   $('#again', el).onclick = restart;
+  $('#save', el).onclick = () => saveImage($('#save', el), async () => {
+    const { LOVE_ASPECTS: love, COMFORT_ASPECTS: comfort } = await import('./content.js?v=11');
+    return portraitCard({ me, pr, dp: deepPortrait(me), date: fmtDay(me.day), love, comfort });
+  }, `dvoe-portret-${fileName(me.name)}.png`);
   const pb = $('#pair', el); if (pb) pb.onclick = showPair;
 }
 
+
+
+/* ---------- Сохранение результата картинкой ---------- */
+const fileName = s => (String(s || 'x').toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '-').replace(/^-|-$/g, '') || 'x');
+async function saveImage(btn, make, name) {
+  if (btn.disabled) return;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Рисую…';
+  try {
+    const r = await saveCanvas(await make(), name);
+    if (r === 'downloaded') toast('Картинка сохранена в загрузки.');
+  } catch (e) { console.error(e); toast('Не получилось сохранить картинку. Попробуй ещё раз.'); }
+  btn.disabled = false; btn.textContent = label;
+}
 
 /* ---------- Блоки развёрнутых результатов ---------- */
 const plural = (n, f) => f[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 1 : 2];
@@ -596,13 +615,14 @@ async function showPair() {
     ${omensBlock(P.omens)}
     <p class="retake">${stale ? 'Ваши отпечатки сделаны с разницей больше месяца. Один из вас уже другой человек. Пройдите заново, оба.' : 'Пророчество отражает вас обоих сейчас. Перепройдите через месяц: если кто-то из вас изменится, изменится и судьба.'}</p>
     <div class="gap"></div>
-    <div class="row"><button class="btn-ghost" id="back">← Мой портрет</button><button class="btn-ghost" id="again">Пройти заново</button></div>
+    <div class="row"><button class="btn" id="save">⤓ Сохранить пророчество картинкой</button><button class="btn-ghost" id="back">← Мой портрет</button><button class="btn-ghost" id="again">Пройти заново</button></div>
     <p class="disclaimer">Пророчество собрано из общих черт пары. Быт, ритм, характер и то, как вы проявляете любовь, названы прямо. Острые темы — близость, верность, ссоры, страх потерять, прошлое — смешаны в одну оценку «Испытание» из ответов обоих и показаны только уровнем: по ней нельзя понять ни тему, ни то, что ответил другой. Тест не может и не пытается предсказывать будущее или конкретные события. Он опирается на исследования психологии отношений и статистику по парам, но это не диагноз и не приговор. Используйте его как повод поговорить.</p>
   `, 'result');
   const ps = [...el.querySelectorAll('.prophecy p')];
   ps.forEach((p, i) => setTimeout(() => p.classList.add('on'), 900 + i * 1500));
   setTimeout(() => el.querySelectorAll('.meter i').forEach(i => (i.style.width = i.dataset.w + '%')), 600);
   $('#back', el).onclick = async () => { setDark('oracle'); await world.goTo('oracle'); showMine(); };
+  $('#save', el).onclick = () => saveImage($('#save', el), () => pairCard(P), `dvoe-${fileName(P.nA)}-${fileName(P.nB)}.png`);
   $('#again', el).onclick = restart;
 }
 

@@ -206,13 +206,15 @@ export function portrait(p, heart) {
   else if (mismatch < 0.15) lines.push('Ты отдаёшь ровно то, чего ждёшь сам(а). Будь осторожен(на): другой человек может ждать совсем иного.');
   lines.push(`Хорошая жизнь для тебя — это прежде всего «${COMFORT_ASPECTS[c[0][1]].t.toLowerCase()}».`);
   lines.push(ATTACH[style].d);
-  if (p.sfreq >= 5 && p.simp > 0.6) lines.push('В тебе живёт сильное желание. Тебе важно, чтобы его разделяли: без этого ты будешь отдаляться, даже если любишь.');
-  else if (p.sfreq <= 1 && p.simp < 0.4) lines.push('Страсть для тебя не главный огонь. Тебя держит тепло, а не пламя.');
+  // про желание — отдельно: на экране показывается, а в картинку для отправки не попадает
+  let intimate = '';
+  if (p.sfreq >= 5 && p.simp > 0.6) intimate = ('В тебе живёт сильное желание. Тебе важно, чтобы его разделяли: без этого ты будешь отдаляться, даже если любишь.');
+  else if (p.sfreq <= 1 && p.simp < 0.4) intimate = ('Страсть для тебя не главный огонь. Тебя держит тепло, а не пламя.');
   return {
     noun: ARCH_NOUN[r[0][1]],
     attach: ATTACH[style].t,
     style,
-    lines,
+    lines, intimate,
     now: heart == null ? '' : (HEART_NOW[heart] || HEART_NOW[0]),
     extreme: r[0][0] >= 8 ? LOVE_ASPECTS[r[0][1]].t : null,
   };
